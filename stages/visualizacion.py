@@ -57,17 +57,48 @@ class VisualizacionCientifica(EtapaPipeline[ResultadoAnalisis, ResultadoAnalisis
         self._guardar(graf, carpeta, "graf_1_trayectorias")
 
     def _graf_2_histograma_velocidades(self, experimentos, carpeta: Path) -> None:
-        # juntamos todas las velocidades para el histograma
-        graf, ax = plt.subplots(figsize=(8, 4))
-        todas = np.concatenate([
+        # juntamos todas las velocidades y enfocamos entre 0 y 3.5 m/s para ver bien la forma
+        graf, ax = plt.subplots(figsize=(8.5, 4.2))
+        listas_vel = [
             exp.df_tramos["velocidad_m_s"].dropna().to_numpy()
             for exp in experimentos
             if exp.df_tramos is not None and not exp.df_tramos.empty
-        ])
-        ax.hist(todas, bins=35, color="#1f77b4", edgecolor="white", alpha=0.85)
-        ax.set_title("2. Histograma de velocidades")
+        ]
+        if listas_vel:
+            todas = np.concatenate(listas_vel)
+            # filtramos valores no negativos para el histograma
+            todas = todas[todas >= 0.0]
+            limite_x = 3.5
+            dentro_rango = todas[todas <= limite_x]
+            fuera_rango = int(np.sum(todas > limite_x))
+
+            ax.hist(
+                dentro_rango,
+                bins=35,
+                range=(0.0, limite_x),
+                color="#1f77b4",
+                edgecolor="white",
+                alpha=0.88,
+                label=f"v <= {limite_x} m/s (n={len(dentro_rango)})",
+            )
+            ax.axvline(float(np.mean(todas)), color="#d95f02", linestyle="--", linewidth=1.6, label=f"Media global: {np.mean(todas):.2f} m/s")
+            ax.axvline(float(np.median(todas)), color="#2ca02c", linestyle="-.", linewidth=1.6, label=f"Mediana global: {np.median(todas):.2f} m/s")
+            if fuera_rango > 0:
+                ax.text(
+                    0.98,
+                    0.78,
+                    f"Valores > {limite_x} m/s: {fuera_rango} tramos\n(ver boxplot para extremos)",
+                    transform=ax.transAxes,
+                    ha="right",
+                    va="top",
+                    fontsize=8.5,
+                    bbox={"boxstyle": "round,pad=0.35", "facecolor": "#fff8e7", "edgecolor": "#d95f02", "alpha": 0.9},
+                )
+            ax.set_xlim(0.0, limite_x)
+            ax.legend(fontsize=8.5)
+        ax.set_title("2. Distribucion de rapideces instantaneas (rango principal 0 - 3.5 m/s)")
         ax.set_xlabel("Rapidez v (m/s)")
-        ax.set_ylabel("Frecuencia")
+        ax.set_ylabel("Frecuencia (tramos)")
         ax.grid(True, alpha=0.25)
         self._guardar(graf, carpeta, "graf_2_histograma_velocidades")
 

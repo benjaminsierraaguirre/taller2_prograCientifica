@@ -1,9 +1,8 @@
-"""Etapa de exportacion de resultados en CSV y JSON."""
+"""Etapa de exportacion de resumenes y resultados en CSV y JSON."""
 
 import csv
 import json
 from pathlib import Path
-import pandas as pd
 
 from models.resultado_analisis import ResultadoAnalisis
 from pipeline.contexto import ContextoPipeline
@@ -11,10 +10,10 @@ from pipeline.etapa import EtapaPipeline
 
 
 class ExportacionResultados(EtapaPipeline[ResultadoAnalisis, ResultadoAnalisis]):
-    """Guarda todos los resultados de los experimentos en archivos CSV y JSON."""
+    """Guarda los resumenes, resultados y configuracion sin generar CSV gigantes."""
 
     def ejecutar(self, resultados: ResultadoAnalisis, contexto: ContextoPipeline) -> ResultadoAnalisis:
-        """Guarda los resultados en la carpeta de salida."""
+        """Guarda los archivos en la carpeta de salida."""
         self._exportar(resultados, contexto)
         return resultados
 
@@ -22,7 +21,7 @@ class ExportacionResultados(EtapaPipeline[ResultadoAnalisis, ResultadoAnalisis])
         ruta_salida = contexto.ruta_salida
         ruta_salida.mkdir(parents=True, exist_ok=True)
 
-        # armamos las listas de filas para cada CSV
+        # armamos las filas para los CSV resumen y resultados principales
         filas_individuales = [
             {"experimento": exp.nombre, "id_peaton": id_peaton, **indicadores}
             for exp in resultados.experimentos
@@ -65,7 +64,7 @@ class ExportacionResultados(EtapaPipeline[ResultadoAnalisis, ResultadoAnalisis])
             if exp.estadisticas_velocidad
         ]
 
-        # guardamos los CSV principales
+        # guardamos solo los CSV utiles y livianos
         self._guardar_csv(ruta_salida / "resultados_individuales.csv", filas_individuales)
         self._guardar_csv(ruta_salida / "resumen_experimentos.csv", filas_resumen)
         self._guardar_csv(ruta_salida / "resultados_zonas.csv", filas_zonas)
@@ -73,16 +72,7 @@ class ExportacionResultados(EtapaPipeline[ResultadoAnalisis, ResultadoAnalisis])
         self._guardar_csv(ruta_salida / "flujo.csv", filas_flujo)
         self._guardar_csv(ruta_salida / "estadisticas_velocidad.csv", filas_estadisticas)
 
-        # juntamos y guardamos los tramos y el espaciamiento
-        dfs_tramos = [exp.df_tramos for exp in resultados.experimentos if exp.df_tramos is not None and not exp.df_tramos.empty]
-        if dfs_tramos:
-            pd.concat(dfs_tramos, ignore_index=True).to_csv(ruta_salida / "tramos_procesados.csv", index=False)
-
-        dfs_esp = [exp.df_espaciamiento for exp in resultados.experimentos if exp.df_espaciamiento is not None and not exp.df_espaciamiento.empty]
-        if dfs_esp:
-            pd.concat(dfs_esp, ignore_index=True).to_csv(ruta_salida / "espaciamiento_y_modelos.csv", index=False)
-
-        # guardamos los resultados de los modelos y la configuracion en JSON
+        # guardamos parametros y metricas de los modelos en JSON
         resumen_modelos = {
             exp.nombre: {
                 "validacion": exp.reporte_validacion,
@@ -95,6 +85,7 @@ class ExportacionResultados(EtapaPipeline[ResultadoAnalisis, ResultadoAnalisis])
             encoding="utf-8",
         )
 
+        # guardamos la configuracion usada en la ejecucion
         config_ejecucion = {
             "ruta_entrada": str(contexto.ruta_entrada),
             "ruta_salida": str(contexto.ruta_salida),
