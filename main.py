@@ -1,4 +1,4 @@
-"""Punto de entrada"""
+"""Punto de entrada del programa."""
 
 import argparse
 from pathlib import Path
@@ -7,44 +7,59 @@ from typing import Sequence
 from pipeline.contexto import ContextoPipeline
 from pipeline.pipeline import Pipeline
 from stages import (
-
-    AnalisisIndividual,
     AnalisisEspacial,
+    AnalisisEstadistico,
+    AnalisisIndividual,
     CargaExperimentos,
     ComparacionExperimentos,
     ExportacionResultados,
+    ModeladoPeatonal,
     PreparacionTrayectorias,
+    VisualizacionCientifica,
 )
 
 
 def crear_parser() -> argparse.ArgumentParser:
-    """Crea el analizador de argumentos de línea de comandos."""
+    """Configura los argumentos que se pasan por terminal."""
     parser = argparse.ArgumentParser(
-        description="Pipeline inicial: Análisis de Trayectorias Peatonales."
+        description="Pipeline: Analisis Numerico y Modelado de Dinamica Peatonal."
     )
     parser.add_argument(
         "--input",
         type=Path,
         default=Path("./data"),
-        help="Archivo o directorio de entrada (por defecto: ./data).",
+        help="Carpeta o archivo de entrada (por defecto: ./data).",
     )
     parser.add_argument(
         "--output",
         type=Path,
         default=Path("./results"),
-        help="Directorio de salida (por defecto: ./results).",
+        help="Carpeta de salida (por defecto: ./results).",
     )
     parser.add_argument(
         "--fps",
         type=float,
         default=None,
-        help="Frecuencia de muestreo del experimento, en cuadros por segundo.",
+        help="Frecuencia de muestreo en cuadros por segundo.",
+    )
+    parser.add_argument(
+        "--ventana",
+        type=int,
+        default=5,
+        help="Tamano de ventana k para la media movil (por defecto: 5).",
+    )
+    parser.add_argument(
+        "--formato-grafico",
+        type=str,
+        default="png",
+        choices=["png", "svg"],
+        help="Formato para guardar los graficos (png o svg).",
     )
     return parser
 
 
 def main(argumentos: Sequence[str] | None = None) -> int:
-    """Configura y ejecuta las etapas del pipeline."""
+    """Arma y ejecuta todas las etapas del pipeline."""
     configuracion = crear_parser().parse_args(argumentos)
     contexto = ContextoPipeline(
         ruta_entrada=configuracion.input,
@@ -55,13 +70,16 @@ def main(argumentos: Sequence[str] | None = None) -> int:
         CargaExperimentos(),
         PreparacionTrayectorias(),
         AnalisisIndividual(),
+        AnalisisEstadistico(ventana_k=configuracion.ventana),
+        ModeladoPeatonal(),
         AnalisisEspacial(),
         ComparacionExperimentos(),
         ExportacionResultados(),
+        VisualizacionCientifica(formato=configuracion.formato_grafico),
     ]
     pipeline = Pipeline(etapas)
 
-    print("Configuración seleccionada:")
+    print("Configuracion seleccionada:")
     print(f"  Entrada: {contexto.ruta_entrada}")
     print(f"  Salida: {contexto.ruta_salida}")
     frecuencia = str(contexto.fps) if contexto.fps is not None else "no especificada"
