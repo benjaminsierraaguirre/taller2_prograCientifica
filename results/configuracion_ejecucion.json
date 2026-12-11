@@ -1,0 +1,16 @@
+{
+  "ruta_entrada": "data",
+  "ruta_salida": "results",
+  "fps_cli": null,
+  "experimentos_procesados": [
+    "uni_corr_500_01",
+    "uni_corr_500_02",
+    "uni_corr_500_03",
+    "uni_corr_500_04",
+    "uni_corr_500_05",
+    "uni_corr_500_06",
+    "uni_corr_500_07",
+    "uni_corr_500_08",
+    "uni_corr_500_09"
+  ]
+}
